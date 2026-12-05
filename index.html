@@ -4,9 +4,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#e8efff">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/jpeg" href="./icono.jpg">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- El icono PNG va en la raíz, junto a index.html (512 × 512 recomendado). -->
+<link rel="icon" type="image/png" href="./icono.png?v=3">
+<link rel="apple-touch-icon" href="./icono.png?v=3">
+<script>
+// Manifiesto integrado: no requiere un archivo JSON ni GitHub Actions.
+(() => {
+  const root = new URL('./', location.href);
+  const icon = new URL('icono.png?v=3', root).href;
+  const manifest = {
+    id: root.href, name: 'Arrow Stace', short_name: 'Arrow Stace',
+    description: 'Rompecabezas de flechas tridimensionales con 600 niveles.',
+    lang: 'es', start_url: root.href, scope: root.href,
+    display: 'standalone', orientation: 'portrait-primary',
+    background_color: '#e8efff', theme_color: '#e8efff',
+    icons: [{src: icon, sizes: '512x512', type: 'image/png', purpose: 'any'}]
+  };
+  const link = document.createElement('link');
+  link.rel = 'manifest';
+  function publishManifest() {
+    link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+    if (!link.isConnected) document.head.append(link);
+  }
+  publishManifest();
+  // Crear el tamaño pequeño en memoria, sin subir archivos adicionales.
+  const image = new Image();
+  image.onload = () => {
+    try {
+      const c = document.createElement('canvas');
+      c.width = c.height = 192;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 192, 192);
+      const scale = Math.min(192 / image.width, 192 / image.height);
+      const w = image.width * scale, h = image.height * scale;
+      ctx.drawImage(image, (192-w)/2, (192-h)/2, w, h);
+      manifest.icons.unshift({src: c.toDataURL('image/png'), sizes: '192x192', type: 'image/png', purpose: 'any'});
+      publishManifest();
+    } catch (err) { console.warn('No se pudo generar el icono pequeño', err); }
+  };
+  image.src = icon;
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Arrow Stace">
@@ -105,7 +143,14 @@ canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId)||!gestur
 function endPointer(e,cancel=false){if(!pointers.has(e.pointerId))return;let g=gesture;pointers.delete(e.pointerId);if(!pointers.size){if(!cancel&&g&&!g.moved&&!g.multi){let rect=canvas.getBoundingClientRect();act(pick(e.clientX-rect.left,e.clientY-rect.top))}gesture=null;canvas.classList.remove('dragging')}else if(g){let a=pointers.values().next().value;g.lastX=a.x;g.lastY=a.y;g.moved=true;g.multi=true}}
 canvas.addEventListener('pointerup',e=>endPointer(e));canvas.addEventListener('pointercancel',e=>endPointer(e,true));canvas.addEventListener('lostpointercapture',e=>endPointer(e,true));canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0012),.62,2.5);invalidate()},{passive:false});canvas.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});document.addEventListener('dblclick',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()},{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 function changeZoom(f){zoom=clamp(zoom*f,.62,2.5);invalidate()}
-$('zoomIn').onclick=()=>changeZoom(1.22);$('zoomOut').onclick=()=>changeZoom(1/1.22);$('resetView').onclick=()=>{zoom=1;animateView(-.66,.44)};$('rotateBtn').onclick=()=>animateView(yaw+Math.PI/2,pitch);$('hintBtn').onclick=hint;$('undoBtn').onclick=undo;$('restartBtn').onclick=()=>openModal('restartModal');$('confirmRestart').onclick=()=>start(level,practice);$('replayBtn').onclick=()=>start(level,practice);$('nextLevel').onclick=()=>level===MAX?showLevels():start(level+1,practice);$('winLevels').onclick=showLevels;$('levelsBtn').onclick=showLevels;$('helpBtn').onclick=()=>openModal('settingsModal');$('howBtn').onclick=()=>openModal('helpModal');$('retryBtn').onclick=()=>start(level,practice);$('loseLevels').onclick=showLevels;for(let [id,k] of [['muteSetting','mute'],['soundSetting','sound'],['vibrationSetting','vibration']]){$(id).checked=settings[k];$(id).onchange=()=>{settings[k]=$(id).checked;persistSettings();if(k==='sound'&&settings.sound)feedback('move')}}let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});window.addEventListener('appinstalled',()=>{$('installNote').textContent='Arrow Stace está instalada.';installPrompt=null});$('installBtn').onclick=async()=>{if(installPrompt){let prompt=installPrompt;installPrompt=null;await prompt.prompt()}else $('installNote').textContent='Android: abre el menú de Chrome y selecciona Instalar aplicación. iOS: Safari → Compartir → Añadir a pantalla de inicio.'};if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(console.warn);
+$('zoomIn').onclick=()=>changeZoom(1.22);$('zoomOut').onclick=()=>changeZoom(1/1.22);$('resetView').onclick=()=>{zoom=1;animateView(-.66,.44)};$('rotateBtn').onclick=()=>animateView(yaw+Math.PI/2,pitch);$('hintBtn').onclick=hint;$('undoBtn').onclick=undo;$('restartBtn').onclick=()=>openModal('restartModal');$('confirmRestart').onclick=()=>start(level,practice);$('replayBtn').onclick=()=>start(level,practice);$('nextLevel').onclick=()=>level===MAX?showLevels():start(level+1,practice);$('winLevels').onclick=showLevels;$('levelsBtn').onclick=showLevels;$('helpBtn').onclick=()=>openModal('settingsModal');$('howBtn').onclick=()=>openModal('helpModal');$('retryBtn').onclick=()=>start(level,practice);$('loseLevels').onclick=showLevels;for(let [id,k] of [['muteSetting','mute'],['soundSetting','sound'],['vibrationSetting','vibration']]){$(id).checked=settings[k];$(id).onchange=()=>{settings[k]=$(id).checked;persistSettings();if(k==='sound'&&settings.sound)feedback('move')}}let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});window.addEventListener('appinstalled',()=>{$('installNote').textContent='Arrow Stace está instalada.';installPrompt=null});$('installBtn').onclick=async()=>{if(installPrompt){let prompt=installPrompt;installPrompt=null;await prompt.prompt()}else $('installNote').textContent='Android: abre el menú de Chrome y selecciona Instalar aplicación. iOS: Safari → Compartir → Añadir a pantalla de inicio.'};
+// La edición de un solo HTML no registra service workers. Retira únicamente el antiguo de este juego.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const previousWorker = new URL('./sw.js', location.href).href;
+  navigator.serviceWorker.getRegistration(new URL('./', location.href).href).then(reg => {
+    if (reg && [reg.active, reg.waiting, reg.installing].some(w => w && w.scriptURL === previousWorker)) return reg.unregister();
+  }).catch(() => {});
+}
 function closeAll(){for(let el of document.querySelectorAll('.overlay'))el.hidden=true;lastTick=performance.now()}
 function openModal(id){tick();closeAll();$(id).hidden=false;let first=$(id).querySelector('button');if(first)first.focus({preventScroll:true})}
 function closeModal(id){$(id).hidden=true;lastTick=performance.now()}
